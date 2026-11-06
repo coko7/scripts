@@ -23,6 +23,8 @@ if [[ -n "$FLOATTY_CAPTURE_OUTPUT" ]]; then
   if [[ -s "$tmpfile" ]]; then
     cat "$tmpfile"
   fi
+elif [[ -n "$FLOATTY_FONT_SIZE" ]]; then
+  kitty --override font_size="$FLOATTY_FONT_SIZE" --class "$full_wm_class" sh -c "$*"
 else
   kitty --class "$full_wm_class" sh -c "$*"
 fi
