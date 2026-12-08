@@ -5,14 +5,27 @@ shift
 
 full_wm_class="floater-kitty-$wm_class_suffix"
 
-# prevent multiple floater-kitty-<FOO> windows to be opened at the same time
-hyprctl clients -j |
-  jq --exit-status --arg wm_class "$full_wm_class" \
-    'any(.[]; .class == $wm_class)' >/dev/null 2>&1 &&
-  {
-    ntfy-toast.sh 'floater-kitty' "⚠️ Floater already opened!" kitty "$wm_class_suffix" "$HOME/Music/sounds/nope.wav"
-    exit 1
-  }
+# if a floater-kitty-<FOO> window already exists, bring it to the active workspace
+existing_address="$(
+  hyprctl clients -j |
+    jq --raw-output --arg wm_class "$full_wm_class" \
+      'first(.[] | select(.class == $wm_class) | .address) // empty'
+)"
+
+if [[ -n "$existing_address" ]]; then
+  active_workspace_id="$(hyprctl activeworkspace -j | jq --raw-output '.id')"
+
+  hyprctl eval "
+    hl.dispatch(hl.dsp.window.move({
+      workspace = '${active_workspace_id}',
+      follow = false,
+      window = 'address:${existing_address}',
+    }))
+    hl.dispatch(hl.dsp.focus({ window = 'address:${existing_address}' }))
+  " >/dev/null
+
+  exit 0
+fi
 
 if [[ -n "$FLOATTY_CAPTURE_OUTPUT" ]]; then
   tmpfile="$(mktemp)"
